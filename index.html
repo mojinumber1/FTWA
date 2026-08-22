@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>انتقال فایل با صدا - بدون نیاز به مجوز</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 1.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+        
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .mode-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .drop-zone {
+            border: 3px dashed #ccc;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+            background: #fafafa;
+        }
+        
+        .file-info {
+            display: none;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .progress-container {
+            display: none;
+            margin: 10px 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            width: 0%;
+            font-size: 11px;
+        }
+        
+        .status {
+            text-align: center;
+            margin: 8px 0;
+            font-weight: bold;
+            color: #333;
+            min-height: 25px;
+            padding: 8px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            font-size: 13px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-send {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-stop {
+            background: #e53e3e;
+            color: white;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            color: #004085;
+            padding: 8px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            color: #856404;
+            padding: 8px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔊 Sound Transfer</h1>
+        <p class="subtitle">انتقال فایل با صدا - بدون نیاز به اینترنت</p>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" data-mode="send">📤 ارسال</button>
+            <button class="mode-btn" data-mode="receive">📥 دریافت</button>
+        </div>
+        
+        <div id="sendMode">
+            <div class="drop-zone" id="dropZone">
+                <h3>📁 فایل را انتخاب کنید</h3>
+                <p>برای انتخاب کلیک کنید</p>
+                <input type="file" id="fileInput">
+            </div>
+            
+            <div class="file-info" id="fileInfo">
+                <strong>نام: </strong><span id="fileName"></span><br>
+                <strong>حجم: </strong><span id="fileSize"></span>
+            </div>
+            
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill">0%</div>
+                </div>
+            </div>
+            
+            <div class="status" id="sendStatus">فایلی انتخاب نشده</div>
+            
+            <div class="controls">
+                <button class="btn btn-send" id="btnSend" disabled>🔊 شروع ارسال</button>
+                <button class="btn btn-stop" id="btnStopSend" style="display:none;">⏹ توقف</button>
+            </div>
+        </div>
+        
+        <div id="receiveMode" style="display:none;">
+            <div class="warning-box">
+                ⚠️ برای دسترسی به میکروفون، این صفحه باید با HTTPS اجرا شود.
+                اگر پیام دسترسی ظاهر نشد، صفحه را رفرش کنید.
+            </div>
+            
+            <div class="status" id="receiveStatus">برای دریافت کلیک کنید</div>
+            
+            <div class="progress-container" id="receiveProgress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="receiveProgressFill">0%</div>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button class="btn btn-send" id="btnStartReceive">🎤 شروع دریافت</button>
+                <button class="btn btn-stop" id="btnStopReceive" style="display:none;">⏹ توقف</button>
+            </div>
+            
+            <div id="receivedFileInfo" style="display:none; margin-top: 10px; text-align: center;">
+                <p>✅ فایل دریافت شد!</p>
+                <p id="receivedFileSize" style="color: #666; margin: 5px 0; font-size: 13px;"></p>
+                <button class="btn btn-send" id="btnDownload">💾 دانلود</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SoundTransfer {
+            constructor() {
+                this.audioContext = null;
+                this.isSending = false;
+                this.isReceiving = false;
+                this.sampleRate = 44100;
+                this.frequencyLow = 3000;
+                this.frequencyHigh = 6000;
+                this.bitDuration = 0.02; // 20ms per bit - پایدارتر روی موبایل
+                this.samplesPerBit = Math.floor(this.sampleRate * this.bitDuration);
+                this.chunkSize = 16; // بسته‌های کوچکتر
+                this.packetHeader = [1,1,1,1,0,0,0,0];
+                this.packetEnd = [0,0,0,0,1,1,1,1];
+                this.volume = 0.9;
+            }
+            
+            async initAudio() {
+                try {
+                    if (!this.audioContext) {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                            latencyHint: 'interactive',
+                            sampleRate: this.sampleRate
+                        });
+                    }
+                    if (this.audioContext.state === 'suspended') {
+                        await this.audioContext.resume();
+                    }
+                } catch (error) {
+                    console.error('Audio init error:', error);
+                    throw new Error('خطا در راه‌اندازی صدا');
+                }
+            }
+            
+            dataToBits(data) {
+                const bits = [];
+                const bytes = new Uint8Array(data);
+                for (let i = 0; i < bytes.length; i++) {
+                    for (let j = 7; j >= 0; j--) {
+                        bits.push((bytes[i] >> j) & 1);
+                    }
+                }
+                return bits;
+            }
+            
+            bitsToData(bits) {
+                const validBits = bits.slice(0, Math.floor(bits.length / 8) * 8);
+                const bytes = new Uint8Array(validBits.length / 8);
+                for (let i = 0; i < validBits.length; i++) {
+                    const byteIndex = Math.floor(i / 8);
+                    const bitIndex = 7 - (i % 8);
+                    if (validBits[i]) {
+                        bytes[byteIndex] |= (1 << bitIndex);
+                    }
+                }
+                return bytes;
+            }
+            
+            createBitSignal(bit) {
+                const samples = new Float32Array(this.samplesPerBit);
+                const frequency = bit ? this.frequencyHigh : this.frequencyLow;
+                
+                for (let i = 0; i < samples.length; i++) {
+                    samples[i] = Math.sin(2 * Math.PI * frequency * i / this.sampleRate) * this.volume;
+                }
+                
+                return samples;
+            }
+            
+            async sendPacket(packetData) {
+                if (!this.isSending) return;
+                
+                const bits = [
+                    ...this.packetHeader,
+                    ...this.dataToBits(packetData),
+                    ...this.packetEnd
+                ];
+                
+                const totalSamples = bits.length * this.samplesPerBit;
+                const audioBuffer = this.audioContext.createBuffer(1, totalSamples, this.sampleRate);
+                const channelData = audioBuffer.getChannelData(0);
+                
+                for (let i = 0; i < bits.length; i++) {
+                    const bitSignal = this.createBitSignal(bits[i]);
+                    const offset = i * this.samplesPerBit;
+                    for (let j = 0; j < bitSignal.length; j++) {
+                        channelData[offset + j] = bitSignal[j];
+                    }
+                }
+                
+                const source = this.audioContext.createBufferSource();
+                source.buffer = audioBuffer;
+                
+                const gainNode = this.audioContext.createGain();
+                gainNode.gain.value = 2.0; // تقویت صدا
+                
+                source.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                source.start();
+                
+                return new Promise((resolve) => {
+                    source.onended = resolve;
+                });
+            }
+            
+            async sendFile(fileData, fileName, onProgress) {
+                await this.initAudio();
+                this.isSending = true;
+                
+                const totalChunks = Math.ceil(fileData.length / this.chunkSize);
+                
+                const fileInfo = JSON.stringify({
+                    name: fileName,
+                    size: fileData.length,
+                    chunks: totalChunks
+                });
+                
+                const headerData = new TextEncoder().encode(fileInfo);
+                const headerChunks = Math.ceil(headerData.length / this.chunkSize);
+                const totalPackets = headerChunks + totalChunks;
+                let sentPackets = 0;
+                
+                for (let i = 0; i < headerChunks; i++) {
+                    if (!this.isSending) break;
+                    
+                    const chunk = headerData.slice(i * this.chunkSize, (i + 1) * this.chunkSize);
+                    const paddedChunk = new Uint8Array(this.chunkSize);
+                    paddedChunk.set(chunk);
+                    
+                    await this.sendPacket(paddedChunk);
+                    sentPackets++;
+                    onProgress((sentPackets / totalPackets) * 100);
+                    
+                    await new Promise(resolve => setTimeout(resolve, 30));
+                }
+                
+                for (let i = 0; i < totalChunks; i++) {
+                    if (!this.isSending) break;
+                    
+                    const start = i * this.chunkSize;
+                    const end = Math.min(start + this.chunkSize, fileData.length);
+                    const chunk = fileData.slice(start, end);
+                    
+                    const paddedChunk = new Uint8Array(this.chunkSize);
+                    paddedChunk.set(chunk);
+                    
+                    await this.sendPacket(paddedChunk);
+                    sentPackets++;
+                    onProgress((sentPackets / totalPackets) * 100);
+                    
+                    await new Promise(resolve => setTimeout(resolve, 30));
+                }
+                
+                this.isSending = false;
+                onProgress(100);
+            }
+            
+            async receiveFile(onProgress) {
+                await this.initAudio();
+                
+                try {
+                    // Chrome Android برای میکروفون به Secure Context نیاز دارد.
+                    if (!window.isSecureContext) {
+                        throw new Error(
+                            'دسترسی به میکروفون فقط روی HTTPS یا localhost امکان‌پذیر است.'
+                        );
+                    }
+
+                    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                        throw new Error(
+                            'مرورگر شما از دسترسی میکروفون پشتیبانی نمی‌کند.'
+                        );
+                    }
+
+                    // درخواست دسترسی میکروفون
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: false,
+                            noiseSuppression: false,
+                            autoGainControl: false,
+                            channelCount: 1
+                        }
+                    });
+                    
+                    const source = this.audioContext.createMediaStreamSource(stream);
+                    const analyser = this.audioContext.createAnalyser();
+                    analyser.fftSize = 8192;
+                    source.connect(analyser);
+                    
+                    this.isReceiving = true;
+                    
+                    const receivedChunks = [];
+                    let currentBits = [];
+                    let isHeaderFound = false;
+                    let headerBuffer = [];
+                    let fileInfo = null;
+                    
+                    const detectFrequency = () => {
+                        const bufferLength = analyser.frequencyBinCount;
+                        const dataArray = new Float32Array(bufferLength);
+                        analyser.getFloatFrequencyData(dataArray);
+                        
+                        let maxValue = -Infinity;
+                        let maxIndex = 0;
+                        
+                        const startBin = Math.max(
+                            0,
+                            Math.floor((this.frequencyLow - 500) * analyser.fftSize / this.sampleRate)
+                        );
+                        const endBin = Math.min(
+                            bufferLength - 1,
+                            Math.ceil((this.frequencyHigh + 500) * analyser.fftSize / this.sampleRate)
+                        );
+                        
+                        for (let i = Math.max(0, startBin); i < Math.min(bufferLength, endBin); i++) {
+                            if (dataArray[i] > maxValue) {
+                                maxValue = dataArray[i];
+                                maxIndex = i;
+                            }
+                        }
+                        
+                        return maxIndex * this.sampleRate / analyser.fftSize;
+                    };
+                    
+                    const processAudio = () => {
+                        if (!this.isReceiving) {
+                            stream.getTracks().forEach(track => track.stop());
+                            return;
+                        }
+                        
+                        const frequency = detectFrequency();
+                        
+                        if (frequency > this.frequencyLow - 1000 && frequency < this.frequencyHigh + 1000) {
+                            const bit = frequency > (this.frequencyLow + this.frequencyHigh) / 2 ? 1 : 0;
+                            
+                            if (!isHeaderFound) {
+                                headerBuffer.push(bit);
+                                
+                                if (headerBuffer.length >= this.packetHeader.length) {
+                                    const lastBits = headerBuffer.slice(-this.packetHeader.length);
+                                    if (this.arraysEqual(lastBits, this.packetHeader)) {
+                                        isHeaderFound = true;
+                                        currentBits = [];
+                                        headerBuffer = [];
+                                    }
+                                }
+                            } else {
+                                currentBits.push(bit);
+                                
+                                if (currentBits.length >= this.packetEnd.length) {
+                                    const lastBits = currentBits.slice(-this.packetEnd.length);
+                                    if (this.arraysEqual(lastBits, this.packetEnd)) {
+                                        const dataBits = currentBits.slice(0, -this.packetEnd.length);
+                                        const chunkData = this.bitsToData(dataBits);
+                                        
+                                        if (chunkData.length > 0) {
+                                            receivedChunks.push(chunkData);
+                                            
+                                            if (!fileInfo && receivedChunks.length >= 1) {
+                                                try {
+                                                    const jsonStr = new TextDecoder().decode(receivedChunks[0]);
+                                                    fileInfo = JSON.parse(jsonStr.replace(/\0/g, ''));
+                                                    onProgress(1);
+                                                } catch (e) {}
+                                            }
+                                            
+                                            if (fileInfo) {
+                                                const progress = Math.min((receivedChunks.length / (fileInfo.chunks + 1)) * 100, 99);
+                                                onProgress(progress);
+                                                
+                                                if (receivedChunks.length >= fileInfo.chunks + 1) {
+                                                    this.isReceiving = false;
+                                                    stream.getTracks().forEach(track => track.stop());
+                                                    
+                                                    const totalData = new Uint8Array(fileInfo.size);
+                                                    let offset = 0;
+                                                    
+                                                    for (let i = 1; i < receivedChunks.length; i++) {
+                                                        const chunk = receivedChunks[i];
+                                                        const bytesToCopy = Math.min(chunk.length, fileInfo.size - offset);
+                                                        totalData.set(chunk.slice(0, bytesToCopy), offset);
+                                                        offset += bytesToCopy;
+                                                    }
+                                                    
+                                                    onProgress(100);
+                                                    
+                                                    return {
+                                                        data: totalData,
+                                                        name: fileInfo.name,
+                                                        size: fileInfo.size
+                                                    };
+                                                }
+                                            }
+                                        }
+                                        
+                                        isHeaderFound = false;
+                                        currentBits = [];
+                                    }
+                                }
+                            }
+                        }
+                        
+                        requestAnimationFrame(processAudio);
+                    };
+                    
+                    processAudio();
+                    
+                    return await new Promise((resolve) => {
+                        const checkComplete = setInterval(() => {
+                            if (!this.isReceiving && receivedChunks.length > 1) {
+                                clearInterval(checkComplete);
+                                
+                                const totalData = new Uint8Array(fileInfo ? fileInfo.size : receivedChunks.length * this.chunkSize);
+                                let offset = 0;
+                                
+                                for (let i = 1; i < receivedChunks.length; i++) {
+                                    const chunk = receivedChunks[i];
+                                    const bytesToCopy = Math.min(chunk.length, totalData.length - offset);
+                                    totalData.set(chunk.slice(0, bytesToCopy), offset);
+                                    offset += bytesToCopy;
+                                }
+                                
+                                resolve({
+                                    data: totalData,
+                                    name: fileInfo ? fileInfo.name : 'received_file',
+                                    size: fileInfo ? fileInfo.size : offset
+                                });
+                            }
+                        }, 100);
+                    });
+                    
+                } catch (error) {
+                    console.error('Error receiving:', error);
+                    throw error;
+                }
+            }
+            
+            arraysEqual(a, b) {
+                if (a.length !== b.length) return false;
+                for (let i = 0; i < a.length; i++) {
+                    if (a[i] !== b[i]) return false;
+                }
+                return true;
+            }
+            
+            stop() {
+                this.isSending = false;
+                this.isReceiving = false;
+                if (this.audioContext) {
+                    this.audioContext.close().catch(() => {});
+                    this.audioContext = null;
+                }
+            }
+        }
+        
+        // ============ UI Logic ============
+        const soundTransfer = new SoundTransfer();
+        let selectedFile = null;
+        let receivedFileData = null;
+        
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const sendMode = document.getElementById('sendMode');
+        const receiveMode = document.getElementById('receiveMode');
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const sendStatus = document.getElementById('sendStatus');
+        const btnSend = document.getElementById('btnSend');
+        const btnStopSend = document.getElementById('btnStopSend');
+        const receiveStatus = document.getElementById('receiveStatus');
+        const receiveProgress = document.getElementById('receiveProgress');
+        const receiveProgressFill = document.getElementById('receiveProgressFill');
+        const btnStartReceive = document.getElementById('btnStartReceive');
+        const btnStopReceive = document.getElementById('btnStopReceive');
+        const receivedFileInfo = document.getElementById('receivedFileInfo');
+        const receivedFileSize = document.getElementById('receivedFileSize');
+        const btnDownload = document.getElementById('btnDownload');
+        
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                const mode = btn.dataset.mode;
+                if (mode === 'send') {
+                    sendMode.style.display = 'block';
+                    receiveMode.style.display = 'none';
+                } else {
+                    sendMode.style.display = 'none';
+                    receiveMode.style.display = 'block';
+                }
+                soundTransfer.stop();
+            });
+        });
+        
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                handleFileSelect(fileInput.files[0]);
+            }
+        });
+        
+        function handleFileSelect(file) {
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            fileInfo.style.display = 'block';
+            btnSend.disabled = false;
+            sendStatus.textContent = 'فایل آماده ارسال است';
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        btnSend.addEventListener('click', async () => {
+            if (!selectedFile) {
+                sendStatus.textContent = 'لطفاً یک فایل انتخاب کنید';
+                return;
+            }
+            
+            try {
+                const fileData = await readFileAsArrayBuffer(selectedFile);
+                const uint8Data = new Uint8Array(fileData);
+                
+                btnSend.disabled = true;
+                btnStopSend.style.display = 'inline-block';
+                progressContainer.style.display = 'block';
+                sendStatus.textContent = '🔊 در حال ارسال...';
+                
+                await soundTransfer.sendFile(uint8Data, selectedFile.name, (progress) => {
+                    progressFill.style.width = progress + '%';
+                    progressFill.textContent = Math.round(progress) + '%';
+                });
+                
+                sendStatus.textContent = '✅ ارسال کامل شد!';
+                
+            } catch (error) {
+                console.error('Send error:', error);
+                sendStatus.textContent = 'خطا: ' + error.message;
+            } finally {
+                resetSendUI();
+            }
+        });
+        
+        function resetSendUI() {
+            btnSend.disabled = false;
+            btnStopSend.style.display = 'none';
+        }
+        
+        btnStopSend.addEventListener('click', () => {
+            soundTransfer.stop();
+            sendStatus.textContent = 'ارسال متوقف شد';
+            resetSendUI();
+        });
+        
+        btnStartReceive.addEventListener('click', async () => {
+            try {
+                btnStartReceive.disabled = true;
+                btnStopReceive.style.display = 'inline-block';
+                receiveProgress.style.display = 'block';
+                receiveStatus.textContent = '🎤 در حال گوش دادن...';
+                
+                const result = await soundTransfer.receiveFile((progress) => {
+                    receiveProgressFill.style.width = progress + '%';
+                    receiveProgressFill.textContent = Math.round(progress) + '%';
+                });
+                
+                if (result && result.data) {
+                    receivedFileData = result;
+                    receiveStatus.textContent = '✅ فایل دریافت شد!';
+                    receivedFileSize.textContent = 'حجم: ' + formatFileSize(result.size);
+                    receivedFileInfo.style.display = 'block';
+                }
+                
+            } catch (error) {
+                console.error('Receive error:', error);
+                receiveStatus.textContent = 'خطا: ' + error.message;
+            } finally {
+                btnStartReceive.disabled = false;
+                btnStopReceive.style.display = 'none';
+            }
+        });
+        
+        btnStopReceive.addEventListener('click', () => {
+            soundTransfer.stop();
+            receiveStatus.textContent = 'دریافت متوقف شد';
+            btnStartReceive.disabled = false;
+            btnStopReceive.style.display = 'none';
+        });
+        
+        // دانلود سازگارتر با Chrome Android
+        btnDownload.addEventListener('click', async () => {
+            if (!receivedFileData || !receivedFileData.data) return;
+
+            const fileName = receivedFileData.name || ('received_file_' + Date.now());
+            const blob = new Blob([receivedFileData.data], {
+                type: 'application/octet-stream'
+            });
+
+            try {
+                // روش جدید: Web Share API در Android Chrome
+                // اگر فایل‌سیستم/اشتراک‌گذاری پشتیبانی شود، کاربر می‌تواند
+                // فایل را مستقیماً در Files ذخیره کند.
+                if (navigator.canShare && window.File) {
+                    const file = new File([blob], fileName, {
+                        type: blob.type,
+                        lastModified: Date.now()
+                    });
+
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: fileName,
+                            text: 'فایل دریافت‌شده'
+                        });
+                        return;
+                    }
+                }
+
+                // روش fallback برای Chrome
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+
+                setTimeout(() => {
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                }, 1500);
+
+            } catch (error) {
+                // اگر Share لغو شد، آن را خطا حساب نکن
+                if (error && error.name === 'AbortError') return;
+
+                console.error('Download error:', error);
+                receiveStatus.textContent =
+                    '⚠️ دانلود مستقیم توسط مرورگر مسدود شد. صفحه را با HTTPS اجرا کنید.';
+            }
+        });
+        
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+        
+        window.addEventListener('beforeunload', () => {
+            soundTransfer.stop();
+        });
+    </script>
+</body>
+</html>
